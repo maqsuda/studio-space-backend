@@ -1,15 +1,11 @@
 import express from "express";
+import { MongoClient, ObjectId } from "mongodb";
 import cors from "cors";
-import { MongoClient } from "mongodb";
 import "dotenv/config";
-
 const app = express();
+const PORT = 8000;
 
-app.use(cors());
-const port = process.env.PORT || 7000;
-app.use(express.json());
-
-const client = new MongoClient(process.env.MONGO_URI);
+const client = new MongoClient(process.env.MONGODB_URI);
 
 export async function connectToMongoDB() {
   try {
@@ -20,13 +16,51 @@ export async function connectToMongoDB() {
     console.dir(err);
   }
 }
-connectToMongoDB();
+
+app.use(cors());
+app.use(express.json());
+
+const mongoClient = await connectToMongoDB();
+const db = mongoClient.db("studioSpace");
+const studioCollection = db.collection("studio");
+
+app.post("/add-studio", async (req, res) => {
+  const data = req.body;
+  const result = await studioCollection.insertOne(data);
+  res.send(result);
+});
+
+app.get("/studios", async (req, res) => {
+  const result = await studioCollection.find().toArray();
+  res.send(result);
+});
+
+app.get("/studio/:id", async (req, res) => {
+  const { id } = req.params;
+  const result = await studioCollection.findOne({ _id: new ObjectId(id) });
+  res.send(result);
+});
+
+app.patch("/studio/:id", async (req, res) => {
+  const { id } = req.params;
+  const data = req.body;
+  const result = await studioCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: data },
+  );
+  res.json(result);
+});
+
+app.delete("/studio/:id", async (req, res) => {
+  const { id } = req.params;
+  const result = await studioCollection.deleteOne({ _id: new ObjectId(id) });
+  res.json(result);
+});
+
 app.get("/", (req, res) => {
-  res.send({ message: "Hello Studio Space" });
+  res.send({ message: "Server is running fine!" });
 });
-app.get("/test", (req, res) => {
-  res.send({ message: "Test API" });
-});
-app.listen(port, () => {
-  console.log(`server on running on port ${port}`);
+
+app.listen(PORT, () => {
+  console.log(`Server is running at ${PORT}`);
 });
