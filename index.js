@@ -56,7 +56,7 @@ const varifyToken = async (req, res, next) => {
   }
 
   const JWKS = createRemoteJWKSet(
-    new URL("http://localhost:3000/api/auth/jwks"),
+    new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
   );
 
   try {
@@ -78,6 +78,10 @@ app.get("/studios", async (req, res) => {
   res.send(result);
 });
 
+app.get("/featured-studios", async (req, res) => {
+  const result = await studioCollection.find().limit(6).toArray();
+  res.send(result);
+});
 app.get("/studio/:id", varifyToken, async (req, res) => {
   const { id } = req.params;
   const result = await studioCollection.findOne({ _id: new ObjectId(id) });
@@ -294,3 +298,5 @@ app.get("/", (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server is running at ${PORT}`);
 });
+
+export default app;
